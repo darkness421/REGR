@@ -1,43 +1,93 @@
-# REGR
+# REGR: Reciprocal Evidence-Graph Refinement for Aerial Multi-Object Tracking
 
-**Reciprocal Evidence-Graph Refinement for Aerial Multi-Object Tracking**
+**Status:** SSRN preprint available (September 22, 2026) · Under review
 
-[![Preprint](https://img.shields.io/badge/SSRN-Preprint-0066CC)](https://doi.org/10.2139/ssrn.7506854) ![Status](https://img.shields.io/badge/Status-Under%20Review-E6A23C) [![Code](https://img.shields.io/badge/Code-GitHub-24292f)](https://github.com/darkness421/Multi-drone-small-object-detection-with-3d-generation/tree/regr-public-release)
+**Paper:** [SSRN preprint / DOI](https://doi.org/10.2139/ssrn.7506854)
 
-**Jong-Chan Park, So-Hee Lim, Sujin Park, Sang-Min Choi, and Gun-Woo Kim**
+REGR is a deterministic post-processing method for aerial multi-object
+tracking. It builds temporal candidate edges from frozen tracker observations
+and tracklet descriptors, then updates identity labels without adding,
+removing, or interpolating detections.
 
-SSRN preprint posted September 22, 2026. Journal manuscript under review.
+This repository contains the implementation, fixed method configurations,
+command-line interface, tests, and a small synthetic smoke example. Datasets,
+images, checkpoints, tracker caches, generated figures, and experiment outputs
+are not included.
 
-[Paper / DOI](https://doi.org/10.2139/ssrn.7506854) · [SSRN abstract](https://ssrn.com/abstract=7506854) · [Research implementation](https://github.com/darkness421/Multi-drone-small-object-detection-with-3d-generation/tree/regr-public-release)
+## Installation
 
-## Overview
-
-REGR is a deterministic, training-free post-processing approach for aerial multi-object tracking. It reconnects compatible tracklets using reciprocal evidence-based associations, conditional motion reliability, and frame-overlap constraints while preserving the upstream tracker observations.
-
-## Evaluation
-
-The preprint evaluates ByteTrack, OC-SORT, and Deep OC-SORT on all 50 MMOT test sequences. It reports mean IDF1 improvements of 2.51–4.43 percentage points with oracle boxes and 1.07–2.80 points with shared detector inputs. Additional experiments on M3OT assess conditional motion filtering.
-
-## Code
-
-The canonical implementation, fixed configurations, tests, and synthetic example are available in the [regr-public-release branch](https://github.com/darkness421/Multi-drone-small-object-detection-with-3d-generation/tree/regr-public-release).
+REGR requires Python 3.10 or newer.
 
 ```bash
-git clone --branch regr-public-release --single-branch https://github.com/darkness421/Multi-drone-small-object-detection-with-3d-generation.git REGR-code
-cd REGR-code
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
 python -m pip install -e .
 ```
 
-Follow the release branch README for usage and testing. This project page links to the existing implementation rather than duplicating it. The release documentation notes that a project-level redistribution license has not yet been selected.
+For development and tests:
+
+```bash
+python -m pip install -e '.[dev]'
+```
+
+Optional benchmark adapters require the evaluation dependencies:
+
+```bash
+python -m pip install -e '.[evaluation,dev]'
+```
+
+## Input
+
+The prediction input is JSONL or compressed JSONL. Each observation requires
+`frame`, `id`, `class_id`, `x`, `y`, `w`, and `h`; `conf` is retained when
+present. Coordinates use native-image pixels.
+
+Tracklet descriptors are supplied as JSON or NPZ, keyed by tracklet ID. Every
+tracklet used for appearance comparison must have one descriptor vector.
+
+## Run
+
+The included example requires no external data, checkpoint, or GPU:
+
+```bash
+regr-refine \
+  --predictions examples/predictions.jsonl \
+  --descriptors examples/descriptors.json \
+  --method regr \
+  --output-dir outputs/smoke
+```
+
+The command writes refined observations, accepted and rejected edge audits,
+and a manifest containing parameters, input hashes, and invariant checks. It
+refuses to overwrite a non-empty output directory.
+
+The public method names are `none`, `geometry-reid-greedy`, `regr`,
+`regr-v1`, `regr-t`, and `regr-tg`. The default `regr` parameters are stored
+in `regr/configs/regr_final.json`.
+
+## Verification
+
+```bash
+python -m pytest -q
+python scripts/check_public_release.py
+```
+
+`check_public_release.py --strict-publication` also requires a project-level
+license. The license has not yet been selected, so redistribution permission
+is not granted by this repository alone.
+
+## External Assets
+
+MMOT, M3OT, BoxMOT, TrackEval, and pretrained ReID weights must be obtained
+from their official sources under their respective terms. No third-party data,
+images, code checkout, or model weight is redistributed here. Recorded external
+revisions and the descriptor checkpoint hash are listed in `NOTICE`.
 
 ## Citation
 
-```bibtex
-@misc{park2026regr,
-  title  = {{REGR}: Reciprocal Evidence-Graph Refinement for Aerial Multi-Object Tracking},
-  author = {Park, Jong-Chan and Lim, So-Hee and Park, Sujin and Choi, Sang-Min and Kim, Gun-Woo},
-  year   = {2026},
-  doi    = {10.2139/ssrn.7506854},
-  note   = {SSRN preprint}
-}
-```
+Please cite the [SSRN preprint](https://doi.org/10.2139/ssrn.7506854). See `CITATION.cff`.
+
+## Release provenance
+
+Independent repository migrated from the previously public release snapshot `d4087de0ebe7891b3eb4186002d26ecf3b5b01c0`.
